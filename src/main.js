@@ -6,6 +6,11 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 let appWindow;
 try { appWindow = getCurrentWindow(); } catch (e) { /* browser fallback */ }
 
+// Theme initialization
+const defaultTheme = '#7f13ec';
+let currentTheme = localStorage.getItem('themeColor') || defaultTheme;
+document.documentElement.style.setProperty('--color-primary', currentTheme);
+
 // State
 let currentView = 'home';
 let playlist = [];
@@ -26,6 +31,12 @@ let trackToAddToPlaylist = null;
 let lastPlaylistContext = localStorage.getItem('lastPlaylistContext') || 'library';
 let lastPlayedTrackPath = localStorage.getItem('lastPlayedTrackPath');
 let currentPlaylistName = '';
+let isShuffle = false;
+let loopMode = 0; // 0: None, 1: All, 2: One
+let shuffledIndices = [];
+let filterGenre = '';
+let filterArtist = '';
+let filterAlbum = '';
 
 // DOM Elements
 const audio = new Audio();
@@ -49,6 +60,9 @@ const playlistTitle = document.getElementById('playlist-title');
 const playlistCount = document.getElementById('playlist-count');
 const trackTableBody = document.getElementById('track-table-body');
 const searchInput = document.getElementById('search-input');
+const filterGenreSelect = document.getElementById('filter-genre');
+const filterArtistSelect = document.getElementById('filter-artist');
+const filterAlbumSelect = document.getElementById('filter-album');
 const recentGrid = document.getElementById('recent-grid');
 const emptyState = document.getElementById('empty-state');
 const viewLibrary = document.getElementById('view-library');
@@ -64,9 +78,67 @@ const closePlaylistModal = document.getElementById('close-playlist-modal');
 const createPlaylistBtn = document.getElementById('create-playlist-btn');
 const newPlaylistInput = document.getElementById('new-playlist-input');
 const playlistOptions = document.getElementById('playlist-options');
+const themeBtns = document.querySelectorAll('.theme-btn');
+const shuffleBtn = document.getElementById('shuffle-btn');
+const loopBtn = document.getElementById('loop-btn');
+const playlistShuffleBtn = document.getElementById('playlist-shuffle-btn');
+
+// Audio Visualizer Setup
+let audioCtx = null;
+let analyser = null;
+let dataArray = null;
+let canvasCtx = null;
+let animationId = null;
+
+const visualizerCanvas = document.getElementById('visualizer');
+if (visualizerCanvas) {
+    visualizerCanvas.width = 56; // same as w-14
+    visualizerCanvas.height = 56;
+    canvasCtx = visualizerCanvas.getContext('2d');
+}
+
+function initAudioContext() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        const source = audioCtx.createMediaElementSource(audio);
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+
+        analyser.fftSize = 64;
+        const bufferLength = analyser.frequencyBinCount;
+        dataArray = new Uint8Array(bufferLength);
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+
+function drawVisualizer() {
+    if (!analyser || !canvasCtx || !isPlaying) return;
+
+    animationId = requestAnimationFrame(drawVisualizer);
+    analyser.getByteFrequencyData(dataArray);
+
+    canvasCtx.clearRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
+
+    const barWidth = (visualizerCanvas.width / dataArray.length) * 1.5;
+    let x = 0;
+
+    for (let i = 0; i < dataArray.length; i++) {
+        const barHeight = (dataArray[i] / 255) * visualizerCanvas.height;
+
+        // Use primary color, but parse it slightly or just use solid white/primary
+        canvasCtx.fillStyle = currentTheme;
+        canvasCtx.fillRect(x, visualizerCanvas.height - barHeight, barWidth, barHeight);
+
+        x += barWidth + 1;
+    }
+}
 
 // Initialization
 audio.volume = volume;
+updateThemeUI(currentTheme);
 init();
 
 async function init() {
@@ -138,7 +210,14 @@ audio.addEventListener('loadedmetadata', () => {
     }
 });
 
-audio.addEventListener('ended', handleNext);
+audio.addEventListener('ended', () => {
+    if (loopMode === 2) {
+        audio.currentTime = 0;
+        audio.play();
+    } else {
+        handleNext();
+    }
+});
 
 audio.addEventListener('error', () => {
     const err = audio.error;
@@ -176,7 +255,38 @@ searchInput.addEventListener('input', (e) => {
     renderPlaylist();
 });
 
+if (filterGenreSelect) {
+    filterGenreSelect.addEventListener('change', (e) => {
+        filterGenre = e.target.value;
+        renderPlaylist();
+    });
+}
+if (filterArtistSelect) {
+    filterArtistSelect.addEventListener('change', (e) => {
+        filterArtist = e.target.value;
+        renderPlaylist();
+    });
+}
+if (filterAlbumSelect) {
+    filterAlbumSelect.addEventListener('change', (e) => {
+        filterAlbum = e.target.value;
+        renderPlaylist();
+    });
+}
+
 minBtn.addEventListener('click', () => appWindow.minimize());
+
+shuffleBtn.addEventListener('click', toggleShuffle);
+if (playlistShuffleBtn) {
+    playlistShuffleBtn.addEventListener('click', () => {
+        if (!isShuffle) toggleShuffle();
+        if (playlist.length > 0) {
+            handleNext();
+        }
+    });
+}
+
+loopBtn.addEventListener('click', toggleLoop);
 maxBtn.addEventListener('click', () => appWindow.toggleMaximize());
 closeBtn.addEventListener('click', () => appWindow.close());
 
@@ -205,6 +315,29 @@ createPlaylistBtn.addEventListener('click', () => {
         addToPlaylistModal.classList.add('hidden');
     }
 });
+
+themeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const color = btn.dataset.theme;
+        currentTheme = color;
+        localStorage.setItem('themeColor', color);
+        document.documentElement.style.setProperty('--color-primary', color);
+        updateThemeUI(color);
+    });
+});
+
+function updateThemeUI(color) {
+    themeBtns.forEach(btn => {
+        if (btn.dataset.theme === color) {
+            btn.classList.add('ring-2');
+            btn.classList.remove('ring-0', 'opacity-60');
+            btn.classList.add('opacity-100');
+        } else {
+            btn.classList.remove('ring-2', 'opacity-100');
+            btn.classList.add('ring-0', 'opacity-60');
+        }
+    });
+}
 
 // Functions
 function switchView(view) {
@@ -326,9 +459,11 @@ async function loadFolder(selected) {
         if (entry.is_file && /\.(mp3|wav|m4a|ogg|webm|flac|aac)$/i.test(entry.name)) {
             const fullPath = await invoke('join_path', { base: selected, part: entry.name });
             audioFiles.push({
-                name: entry.name.replace(/\.[^/.]+$/, ""),
+                name: entry.title || entry.name.replace(/\.[^/.]+$/, ""),
                 path: fullPath,
-                album: name,
+                album: entry.album || name,
+                artist: entry.artist || 'Unknown Artist',
+                genre: entry.genre || 'Unknown Genre'
             });
         }
     }
@@ -339,6 +474,10 @@ async function loadFolder(selected) {
         if (currentTrackIndex === -1) {
             setCurrentTrack(0);
         }
+        if (isShuffle) generateShuffledIndices();
+
+        updateFiltersUI(playlist);
+
         renderPlaylist();
         renderHome();
     }
@@ -393,6 +532,8 @@ async function playTrack(track, index) {
             blobUrl = await loadTrackBlob(track);
         }
         audio.src = blobUrl;
+
+        initAudioContext();
         await audio.play();
         setPlaying(true);
         showError(null);
@@ -402,6 +543,49 @@ async function playTrack(track, index) {
     updateFooterUI();
     renderPlaylist();
     preloadNext();
+}
+
+function toggleShuffle() {
+    isShuffle = !isShuffle;
+    shuffleBtn.classList.toggle('text-primary', isShuffle);
+    shuffleBtn.classList.toggle('text-[#ab9db9]', !isShuffle);
+    if (playlistShuffleBtn) {
+        playlistShuffleBtn.classList.toggle('text-primary', isShuffle);
+        playlistShuffleBtn.classList.toggle('text-[#ab9db9]', !isShuffle);
+    }
+
+    if (isShuffle) {
+        generateShuffledIndices();
+    } else {
+        shuffledIndices = [];
+    }
+}
+
+function generateShuffledIndices() {
+    shuffledIndices = Array.from({ length: playlist.length }, (_, i) => i);
+    for (let i = shuffledIndices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledIndices[i], shuffledIndices[j]] = [shuffledIndices[j], shuffledIndices[i]];
+    }
+}
+
+function toggleLoop() {
+    loopMode = (loopMode + 1) % 3;
+    const icon = loopBtn.querySelector('span');
+
+    if (loopMode === 0) {
+        loopBtn.classList.remove('text-primary');
+        loopBtn.classList.add('text-[#ab9db9]');
+        icon.textContent = 'repeat';
+    } else if (loopMode === 1) {
+        loopBtn.classList.add('text-primary');
+        loopBtn.classList.remove('text-[#ab9db9]');
+        icon.textContent = 'repeat';
+    } else if (loopMode === 2) {
+        loopBtn.classList.add('text-primary');
+        loopBtn.classList.remove('text-[#ab9db9]');
+        icon.textContent = 'repeat_one';
+    }
 }
 
 function togglePlay() {
@@ -415,6 +599,7 @@ function togglePlay() {
         } else if (!audio.src || audio.src === '') {
             playTrack(playlist[currentTrackIndex], currentTrackIndex);
         } else {
+            initAudioContext();
             audio.play();
             setPlaying(true);
         }
@@ -423,13 +608,61 @@ function togglePlay() {
 
 function handleNext() {
     if (playlist.length === 0) return;
-    const nextIndex = (currentTrackIndex + 1) % playlist.length;
+
+    let nextIndex;
+    if (isShuffle) {
+        if (shuffledIndices.length !== playlist.length) generateShuffledIndices();
+        const currentShuffleIndex = shuffledIndices.indexOf(currentTrackIndex);
+        if (currentShuffleIndex === -1 || currentShuffleIndex === shuffledIndices.length - 1) {
+            if (loopMode === 0 && currentShuffleIndex === shuffledIndices.length - 1) {
+                // Do nothing, reached end and no loop
+                setPlaying(false);
+                return;
+            }
+            generateShuffledIndices();
+            nextIndex = shuffledIndices[0];
+        } else {
+            nextIndex = shuffledIndices[currentShuffleIndex + 1];
+        }
+    } else {
+        nextIndex = currentTrackIndex + 1;
+        if (nextIndex >= playlist.length) {
+            if (loopMode === 0) {
+                setPlaying(false);
+                return;
+            }
+            nextIndex = 0;
+        }
+    }
+
     playTrack(playlist[nextIndex], nextIndex);
 }
 
 function handlePrevious() {
     if (playlist.length === 0) return;
-    const prevIndex = (currentTrackIndex - 1 + playlist.length) % playlist.length;
+
+    // If playing for more than 3 seconds, just restart current track
+    if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+        return;
+    }
+
+    let prevIndex;
+    if (isShuffle) {
+        if (shuffledIndices.length !== playlist.length) generateShuffledIndices();
+        const currentShuffleIndex = shuffledIndices.indexOf(currentTrackIndex);
+        if (currentShuffleIndex === -1 || currentShuffleIndex === 0) {
+            prevIndex = shuffledIndices[shuffledIndices.length - 1];
+        } else {
+            prevIndex = shuffledIndices[currentShuffleIndex - 1];
+        }
+    } else {
+        prevIndex = currentTrackIndex - 1;
+        if (prevIndex < 0) {
+            prevIndex = playlist.length - 1;
+        }
+    }
+
     playTrack(playlist[prevIndex], prevIndex);
 }
 
@@ -442,6 +675,13 @@ function setPlaying(val) {
             if (span) span.textContent = icon;
         }
     });
+
+    if (val) {
+        if (animationId) cancelAnimationFrame(animationId);
+        drawVisualizer();
+    } else {
+        if (animationId) cancelAnimationFrame(animationId);
+    }
 }
 
 function updateProgressUI() {
@@ -503,11 +743,12 @@ function renderTrackTable(tracks, contextPlaylist, isLikedView = false, isCustom
                             <span class="material-symbols-outlined text-primary">music_note</span>
                         </div>
                         <div>
-                            <p class="text-sm font-bold ${isCurrent ? 'text-primary' : 'text-white'}">${track.name}</p>
+                            <p class="text-sm font-bold ${isCurrent ? 'text-primary' : 'text-white'} truncate w-48 lg:w-64">${track.name}</p>
+                            <p class="text-xs text-[#ab9db9] truncate w-48 lg:w-64">${track.artist || 'Unknown Artist'}</p>
                         </div>
                     </div>
                 </td>
-                <td class="py-4 px-4 text-sm text-[#ab9db9] hidden md:table-cell">${track.album}</td>
+                <td class="py-4 px-4 text-sm text-[#ab9db9] hidden md:table-cell truncate max-w-[150px]">${track.album}</td>
                 <td class="py-4 px-4 text-right text-sm text-[#ab9db9]">
                     ${durationStr}
                 </td>
@@ -555,10 +796,37 @@ function renderTrackTable(tracks, contextPlaylist, isLikedView = false, isCustom
     };
 }
 
+function updateFiltersUI(tracks) {
+    if (!filterGenreSelect) return;
+
+    const genres = [...new Set(tracks.map(t => t.genre).filter(Boolean))].sort();
+    const artists = [...new Set(tracks.map(t => t.artist).filter(Boolean))].sort();
+    const albums = [...new Set(tracks.map(t => t.album).filter(Boolean))].sort();
+
+    populateSelect(filterGenreSelect, 'All Genres', genres);
+    populateSelect(filterArtistSelect, 'All Artists', artists);
+    populateSelect(filterAlbumSelect, 'All Albums', albums);
+
+    filterGenreSelect.classList.toggle('hidden', genres.length <= 1);
+    filterArtistSelect.classList.toggle('hidden', artists.length <= 1);
+    filterAlbumSelect.classList.toggle('hidden', albums.length <= 1);
+}
+
+function populateSelect(selectEl, defaultText, options) {
+    selectEl.innerHTML = `<option value="">${defaultText}</option>`;
+    options.forEach(opt => {
+        selectEl.innerHTML += `<option value="${opt}">${opt}</option>`;
+    });
+}
+
 function renderPlaylist() {
-    const filtered = playlist.filter(track =>
-        track.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const filtered = playlist.filter(track => {
+        const matchesSearch = track.name.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesGenre = filterGenre === '' || track.genre === filterGenre;
+        const matchesArtist = filterArtist === '' || track.artist === filterArtist;
+        const matchesAlbum = filterAlbum === '' || track.album === filterAlbum;
+        return matchesSearch && matchesGenre && matchesArtist && matchesAlbum;
+    });
     renderTrackTable(filtered, playlist);
 }
 

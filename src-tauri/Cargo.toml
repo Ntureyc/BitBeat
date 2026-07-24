@@ -8,6 +8,8 @@ tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 serde = { version = "1", features = ["derive"] }
+lofty = "0.24.0"
+id3 = "1.17.0"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

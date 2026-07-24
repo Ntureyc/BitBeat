@@ -49,6 +49,15 @@
           </button>
         </nav>
         <div class="mt-8">
+          <p class="px-3 text-xs font-bold text-[#ab9db9] uppercase tracking-wider mb-4">Themes</p>
+          <div class="flex items-center gap-3 px-3 mb-6">
+            <button class="theme-btn w-6 h-6 rounded-full bg-[#7f13ec] ring-2 ring-offset-2 ring-offset-background-dark ring-[#7f13ec] transition-all hover:scale-110" data-theme="#7f13ec" title="Purple"></button>
+            <button class="theme-btn w-6 h-6 rounded-full bg-[#3b82f6] ring-0 ring-offset-2 ring-offset-background-dark ring-[#3b82f6] transition-all hover:scale-110 opacity-60 hover:opacity-100" data-theme="#3b82f6" title="Blue"></button>
+            <button class="theme-btn w-6 h-6 rounded-full bg-[#10b981] ring-0 ring-offset-2 ring-offset-background-dark ring-[#10b981] transition-all hover:scale-110 opacity-60 hover:opacity-100" data-theme="#10b981" title="Green"></button>
+            <button class="theme-btn w-6 h-6 rounded-full bg-[#ef4444] ring-0 ring-offset-2 ring-offset-background-dark ring-[#ef4444] transition-all hover:scale-110 opacity-60 hover:opacity-100" data-theme="#ef4444" title="Red"></button>
+            <button class="theme-btn w-6 h-6 rounded-full bg-[#f59e0b] ring-0 ring-offset-2 ring-offset-background-dark ring-[#f59e0b] transition-all hover:scale-110 opacity-60 hover:opacity-100" data-theme="#f59e0b" title="Orange"></button>
+          </div>
+
           <p class="px-3 text-xs font-bold text-[#ab9db9] uppercase tracking-wider mb-4">Your Collection</p>
           <nav class="flex flex-col gap-1">
             <button id="add-folder-btn"
@@ -147,17 +156,28 @@
                 class="w-14 h-14 bg-primary rounded-full flex items-center justify-center hover:scale-105 transition-transform shadow-lg shadow-primary/20">
                 <span class="material-symbols-outlined filled-icon text-white text-3xl">play_arrow</span>
               </button>
-              <button class="text-[#ab9db9] hover:text-white transition-colors">
+              <button id="playlist-shuffle-btn" class="text-[#ab9db9] hover:text-white transition-colors">
                 <span class="material-symbols-outlined text-3xl">shuffle</span>
               </button>
               <button class="text-[#ab9db9] hover:text-white transition-colors" title="Open Folder">
                 <span class="material-symbols-outlined text-3xl">folder_open</span>
               </button>
             </div>
-            <div class="flex items-center gap-4 text-[#ab9db9] bg-[#302839]/50 rounded-lg px-4 py-2">
-              <span class="material-symbols-outlined text-xl">search</span>
-              <input type="text" id="search-input" placeholder="Find in playlist..."
-                class="bg-transparent border-none text-sm text-white focus:ring-0 placeholder-[#ab9db9] w-48" />
+            <div class="flex items-center gap-4">
+              <select id="filter-genre" class="bg-[#302839]/50 border-none text-sm text-[#ab9db9] focus:ring-1 focus:ring-primary rounded-lg hidden">
+                <option value="">All Genres</option>
+              </select>
+              <select id="filter-artist" class="bg-[#302839]/50 border-none text-sm text-[#ab9db9] focus:ring-1 focus:ring-primary rounded-lg hidden">
+                <option value="">All Artists</option>
+              </select>
+              <select id="filter-album" class="bg-[#302839]/50 border-none text-sm text-[#ab9db9] focus:ring-1 focus:ring-primary rounded-lg hidden">
+                <option value="">All Albums</option>
+              </select>
+              <div class="flex items-center gap-4 text-[#ab9db9] bg-[#302839]/50 rounded-lg px-4 py-2">
+                <span class="material-symbols-outlined text-xl">search</span>
+                <input type="text" id="search-input" placeholder="Find in playlist..."
+                  class="bg-transparent border-none text-sm text-white focus:ring-0 placeholder-[#ab9db9] w-48" />
+              </div>
             </div>
           </div>
 
@@ -188,9 +208,11 @@
       <div class="max-w-screen-2xl mx-auto flex items-center justify-between gap-4">
         <!-- Now Playing -->
         <div class="flex items-center gap-4 w-1/3">
-          <div
-            class="w-14 h-14 rounded-lg bg-primary/20 flex items-center justify-center shadow-lg border border-white/5">
-            <span id="footer-track-icon" class="material-symbols-outlined text-primary text-3xl">music_off</span>
+          <div class="relative w-14 h-14 rounded-lg bg-primary/20 shadow-lg border border-white/5 overflow-hidden group">
+            <div class="absolute inset-0 flex items-center justify-center z-10">
+              <span id="footer-track-icon" class="material-symbols-outlined text-primary text-3xl drop-shadow-md">music_off</span>
+            </div>
+            <canvas id="visualizer" class="absolute bottom-0 left-0 w-full h-full opacity-50 z-0"></canvas>
           </div>
           <div class="overflow-hidden">
             <p id="track-title" class="text-sm font-bold text-white truncate">Not playing</p>
@@ -204,6 +226,9 @@
         <!-- Player Controls -->
         <div class="flex flex-col items-center gap-2 w-1/3 max-w-xl">
           <div class="flex items-center gap-6">
+            <button id="shuffle-btn" class="text-[#ab9db9] hover:text-white transition-colors" title="Shuffle">
+              <span class="material-symbols-outlined text-xl">shuffle</span>
+            </button>
             <button id="prev-btn" class="text-white hover:text-primary">
               <span class="material-symbols-outlined filled-icon text-2xl">skip_previous</span>
             </button>
@@ -213,6 +238,9 @@
             </button>
             <button id="next-btn" class="text-white hover:text-primary">
               <span class="material-symbols-outlined filled-icon text-2xl">skip_next</span>
+            </button>
+            <button id="loop-btn" class="text-[#ab9db9] hover:text-white transition-colors" title="Loop">
+              <span class="material-symbols-outlined text-xl">repeat</span>
             </button>
           </div>
           <div class="flex items-center gap-3 w-full">

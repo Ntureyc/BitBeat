@@ -3,12 +3,19 @@
 use serde::Serialize;
 use std::fs;
 use std::path::Path;
+use lofty::file::TaggedFileExt;
+use lofty::probe::Probe;
+use lofty::tag::Accessor;
 
 #[derive(Serialize)]
 struct DirEntry {
     name: String,
     path: String,
     is_file: bool,
+    artist: Option<String>,
+    album: Option<String>,
+    genre: Option<String>,
+    title: Option<String>,
 }
 
 #[tauri::command]
@@ -18,10 +25,33 @@ fn read_directory(dir_path: String) -> Vec<DirEntry> {
         for entry in read_dir.flatten() {
             if let Ok(metadata) = entry.metadata() {
                 if metadata.is_file() {
+                    let file_path_str = entry.path().to_string_lossy().to_string();
+                    let file_name_str = entry.file_name().to_string_lossy().to_string();
+
+                    let mut artist = None;
+                    let mut album = None;
+                    let mut genre = None;
+                    let mut title = None;
+
+                    if let Ok(tagged_file) = Probe::open(entry.path())
+                        .and_then(|probe| probe.read()) {
+
+                        if let Some(tag) = tagged_file.primary_tag().or_else(|| tagged_file.first_tag()) {
+                            artist = tag.artist().map(|s| s.to_string());
+                            album = tag.album().map(|s| s.to_string());
+                            genre = tag.genre().map(|s| s.to_string());
+                            title = tag.title().map(|s| s.to_string());
+                        }
+                    }
+
                     entries.push(DirEntry {
-                        name: entry.file_name().to_string_lossy().to_string(),
-                        path: entry.path().to_string_lossy().to_string(),
+                        name: file_name_str,
+                        path: file_path_str,
                         is_file: true,
+                        artist,
+                        album,
+                        genre,
+                        title,
                     });
                 }
             }

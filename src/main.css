@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+    :root {
+        --color-primary: #7f13ec; /* Default Purple */
+    }
+
     html, body {
         overflow: hidden;
     }
