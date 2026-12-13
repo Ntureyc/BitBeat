@@ -1,25 +1,33 @@
 {
-  "$schema": "https://raw.githubusercontent.com/tauri-apps/tauri/dev/crates/tauri-cli/schema.json",
-  "productName": "BitBeat",
-  "version": "0.1.0",
-  "identifier": "com.ntureyc.bitbeat",
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Saut",
+  "version": "1.0.0",
+  "identifier": "com.ntureyc.saut",
   "build": {
-    "frontendDist": "../dist",
-    "devUrl": "http://localhost:1420"
+    "beforeBuildCommand": "cargo run --manifest-path builder/Cargo.toml",
+    "beforeDevCommand": "cargo run --manifest-path builder/Cargo.toml",
+    "frontendDist": "../dist"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
-        "title": "BitBeat",
-        "width": 1200,
-        "height": 800,
-        "decorations": false,
-        "transparent": false,
+        "title": "Saut",
+        "width": 1220,
+        "height": 810,
+        "minWidth": 960,
+        "minHeight": 600,
         "center": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' asset: https://asset.localhost; media-src 'self' asset: https://asset.localhost blob:; connect-src 'self' asset: https://asset.localhost ipc: http://ipc.localhost"
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$APPDATA/audio/**"
+        ]
+      },
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' asset: http://asset.localhost https://asset.localhost https://*.mp3quran.net https://backup.qurango.net https://nasheed.lomeyo.com https://cdn.simplecast.com; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'"
     }
   },
   "bundle": {
@@ -29,7 +37,8 @@
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
-      "icons/icon.ico"
+      "icons/icon.ico",
+      "icons/icon.png"
     ]
   }
 }

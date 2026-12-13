@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Dua Mango",
+    "artist": "Nazeer Nadir",
+    "attribution_text": "\"Dua Mango - Nazeer Nadir\" by Nazeer Nadir, licensed CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/). Source: https://archive.org/details/DuaMango",
+    "source_url": "https://archive.org/details/DuaMango",
+    "rights_evidence_url": "http://web.archive.org/web/20160213041006/http://nazeernadir.com/media/hamd/",
+    "license_url": "http://creativecommons.org/licenses/by/3.0/",
+    "audio_url": "https://nasheed.lomeyo.com/audio/dua-mango-nazeer-nadir.mp3",
+    "sha256": "94a88a01ca2290ab29ff310fcf601fe432145aadbcf20e5c200a2b8c9a41d799",
+    "instrumentation": "voice_only",
+    "verification_status": "automated_verified"
+  },
+  {
+    "title": "The Adhan",
+    "artist": "Aaqib Azeez",
+    "attribution_text": "\"The Adhan - Muslim Call to Prayer - Aaqib Azeez\" by Aaqib Azeez (Wikimedia Commons user Atcovi), licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0). Source: https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3",
+    "source_url": "https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3",
+    "rights_evidence_url": "https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "audio_url": "https://nasheed.lomeyo.com/audio/the-adhan-muslim-call-to-prayer-aaqib-azeez.mp3",
+    "sha256": "c70443b774ac7d173bf7ab0bdc69297fde7a19ac70ee0c302e4447d64ea5f192",
+    "instrumentation": "voice_only",
+    "verification_status": "automated_verified"
+  },
+  {
+    "title": "Hamd",
+    "artist": "Abdul Haseeb Khan",
+    "attribution_text": "\"HAMD\" by Abdul Haseeb Khan, licensed CC BY 2.5 (http://creativecommons.org/licenses/by/2.5/). Source: https://archive.org/details/ABDULKHANHAMD",
+    "source_url": "https://archive.org/details/ABDULKHANHAMD",
+    "rights_evidence_url": "https://archive.org/details/ABDULKHANHAMD",
+    "license_url": "http://creativecommons.org/licenses/by/2.5/",
+    "audio_url": "https://nasheed.lomeyo.com/audio/hamd.mp3",
+    "sha256": "f167005b341ce0a3dd8429e8add4ae67e50b4f162a0e167a6c06d5edd607bc32",
+    "instrumentation": "voice_only",
+    "verification_status": "automated_verified"
+  }
+]

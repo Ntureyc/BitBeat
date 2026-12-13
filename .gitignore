@@ -1,20 +1,8 @@
-# Dependencies
-node_modules/
-
-# Build artifacts
-dist/
-
-# Tauri
-src-tauri/target/
-
-# OS files
+/dist/
+**/target/
+/src-tauri/gen/
+/node_modules/
+/package-lock.json
+*.log
 .DS_Store
 Thumbs.db
-
-# Log files
-*.log
-
-# Lock files
-bun.lock
-package-lock.json
-yarn.lock

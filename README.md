@@ -1,76 +1,60 @@
-# BitBeat
+<p align="center"><img src="src/mark.svg" width="84" alt="Saut waveform"></p>
 
-BitBeat is a premium, minimalist desktop music player built with **Tauri**, **Tailwind CSS**, and modern web technologies. Designed for a sleek and distraction-free listening experience, it lets you enjoy your local music library with style.
+# saut.
 
-<p align="center">
-  <img src="logo.png" alt="BitBeat Logo" width="200">
-</p>
+**Sound for the soul.** Listen to Quran recitations, vocal nasheeds and spiritual audio in a desktop player built with Rust and Tauri.
 
-## Features
+[Build Saut](#build-saut) · [Recording credits](SOURCES.md) · [Report a problem](https://github.com/Ntureyc/saut/issues)
 
--   **Local Library Management**: Easy access to your local music folders.
--   **Seamless Playback**: High-quality audio playback for various formats (MP3, WAV, M4A, OGG, FLAC, etc.).
--   **Custom Playlists**: Create and manage your own music collections.
--   **Liked Songs**: Quick access to your favorite tracks with one-click liking.
--   **Modern UI**: Beautiful, dark-themed interface with smooth animations and responsive design.
--   **Cross-Platform**: Built for Windows and Linux with Tauri (small binary size, native performance).
+![Saut Home with the Quran library and playback controls](preview.png)
 
-## Getting Started
+## Start listening
 
-### Prerequisites
+- Open **Reciters** and choose a reading. Each entry shows its recitation style and chapter coverage. Search by name or style. The default reading covers all 114 surahs.
+- Open **Quran** and select a chapter. Select a timed ayah to seek to it. Select the title in the player to reopen the reader. Where the provider has no timings, Saut requests the appropriate text edition without fabricating timestamps.
+- Use the bookmark control to save your place. Open a recording’s **Options** to queue it next, add it to a playlist, see credits or keep an eligible copy offline.
+- **Listening settings** includes speed, sleep timer and the quality tiers available for the current recording. Some streams only offer original quality. Live radio has no seek bar or download.
+- **Offline → Import audio** copies selected audio into your private app folder. You can also import directly into a category. Choose files you have permission to use. Removing a copy leaves the original in place.
 
--   [Node.js](https://nodejs.org/) (v20 or higher recommended)
--   [Rust](https://www.rust-lang.org/tools/install) (latest stable)
--   [Tauri Prerequisites](https://v2.tauri.app/start/prerequisites/)
+The app also includes Radio adhkar, al-Tabari tafsir lessons, a selection of Read Alfurqan podcast episodes and individually credited vocal recordings. There is no account requirement, advertising SDK or playback analytics.
 
-### Installation
+<details><summary>Reader and Arabic interface</summary>
 
-1.  Clone the repository:
-    ```bash
-    git clone https://github.com/ntureyc/BitBeat.git
-    cd BitBeat
-    ```
-2.  Install dependencies:
-    ```bash
-    npm install
-    ```
+![Synchronized highlighting in Al-Fatihah](reader.png)
 
-### Development
+![Saut in Arabic, with RTL navigation and dark theme](arabic.png)
 
-To start the application in development mode:
-```bash
-npm run dev
+</details>
+
+## Controls and data
+
+English, Arabic and Bengali are available in the header. Content titles and names may stay in their source language. Press **Ctrl + F** for search, **Space** for play or pause and **← / →** to seek 10 seconds outside input controls. The player supports OS media controls when available in the system webview. Playback continues while minimized. Closing the window exits Saut.
+
+Saut uses the separate application identity `com.ntureyc.saut`. Existing desktop installations, files and their preferences are left in place. Installing Saut does not silently upload, delete, classify or migrate an older library. Import selected personal recordings explicitly. Previous playlists and settings stay in their original application.
+
+Favorites, playlist names, positions, bookmarks, audio settings and recent activity use local webview storage. Imported and downloaded audio lives in the Saut app data directory. Metadata uses the application cache. Clearing webview storage removes the local index. Remote providers receive network requests for catalog updates, verse text and streams. See [sources and licenses](SOURCES.md) before redistributing media.
+
+## Build Saut
+
+Install [Tauri system prerequisites](https://v2.tauri.app/start/prerequisites/), Rust stable and a compatible system webview. Windows builds require WebView2 and the MSVC toolchain. Linux requires WebKitGTK, GTK and OpenSSL development packages. Run from the repository root.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+cargo install tauri-cli --version 2.13.0 --locked
+cargo tauri dev
+cargo tauri build
 ```
 
-### Building for Production
+Windows installers are written under `src-tauri/target/release/bundle/`. The app requires no Node.js build chain. Rust implements both the native host and the WebAssembly interface. Static HTML, CSS and SVG provide the presentation. The Rust builder generates the necessary webview JavaScript bindings and startup loader under ignored `dist/`.
 
-To package the application for your platform:
-```bash
-npm run build
-```
+## Development
 
-The built binary will be in `src-tauri/target/release/bundle/`.
+- `src/src/` contains the Rust UI, playback, localization and library state.
+- `src-tauri/src/` handles provider requests, caching, local imports and verified downloads.
+- `src/data/` contains the bundled catalog and rights records. Audio is streamed from its credited origin.
+- `builder/` compiles WebAssembly and prepares the desktop assets.
 
-## Tech Stack
+See [the check workflow](.github/workflows/check.yml) for formatting, linting, native tests and UI tests. Run the builder before compiling the native host directly. The UI's host-side tests require `RUSTFLAGS=--cfg=web_sys_unstable_apis` for the Media Session bindings. The WebAssembly target config supplies this automatically.
 
--   **Runtime**: [Tauri v2](https://v2.tauri.app/) (Rust backend, webview frontend)
--   **Styling**: [Tailwind CSS](https://tailwindcss.com/) v3
--   **Font**: Spline Sans (Google Fonts)
--   **Icons**: Material Symbols Outlined
-
-## To-Do List (Future Features)
-
--   [ ] **Filters**: Filter songs by genre, artist, or album.
--   [ ] **Shuffle**: Randomized playback for your tracks.
--   [ ] **Loop**: Repeat your favorite songs or playlists.
--   [ ] **Theme Support**: Customizable color schemes.
--   [ ] **Audio Visualizers**: Real-time visual feedback for your music.
--   [ ] **Last.fm Scrobbling**: Sync your listening habits.
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-**Made by Ntureyc**
+[MIT](LICENSE) applies to the application code. Audio, artwork from third parties and provider data retain their respective rights.
